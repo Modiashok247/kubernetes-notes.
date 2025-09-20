@@ -1,0 +1,41 @@
+Ingress in Kubernetes is used to manage external access to services inside the cluster. 
+It mainly provides HTTP/HTTPS routing so users can access applications using URLs, load balancing, SSL termination, and path-based routing,
+instead of exposing each service separately with NodePort or LoadBalancer.
+
+*SSL termination means the SSL/TLS encryption is handled at the load balancer or Ingress controller instead of the application. 
+The traffic from the client to the load balancer is encrypted, but inside the cluster it can be sent as plain HTTP, which reduces the 
+load on the application servers.
+
+what is the difference between SSL termination and SSL passthrough?
+SSL Termination
+SSL/TLS handshake and decryption happen at the load balancer or Ingress.
+Traffic from client → load balancer = encrypted, but load balancer → backend pods = plain HTTP.
+Advantage: reduces workload on backend pods.
+Example: Nginx Ingress terminates SSL, then forwards requests over HTTP to pods.
+
+SSL Passthrough
+Load balancer just passes encrypted traffic directly to backend pods.
+SSL/TLS handshake happens at the pod (application itself).
+Advantage: end-to-end encryption (more secure).
+Example: Pods handle their own certificates and decryption.
+---
+*In Kubernetes, to make a service accessible from outside the cluster, you normally use:
+NodePort → Opens a port on every node, so you can reach the service at <NodeIP>:<Port>.
+LoadBalancer → Creates a cloud provider load balancer (like AWS ELB) for each service.
+👉 Problem: If you have 10 microservices, you’d need 10 NodePorts or 10 LoadBalancers, which is hard to manage and costly.
+👉 Ingress solves this:
+You only expose one LoadBalancer or IP, and Ingress routes traffic to different services based on the URL or path.
+Example:
+myapp.com/orders → goes to orders-service
+myapp.com/payments → goes to payments-service
+So, instead of exposing every service separately, Ingress acts like a smart router at the edge.
+---
+*NodeSelector: It’s the simplest way. You label a node and tell the Pod to run only on nodes with that label. 
+Example: a Pod that needs SSD storage can be scheduled only on nodes labeled disktype=ssd.
+
+Taints and Tolerations: Taints are applied to nodes to repel Pods — no Pod can schedule there unless it has a matching toleration. 
+Tolerations on the Pod allow it to run on tainted nodes. Example: reserving GPU nodes only for ML workloads by tainting them, and 
+letting only specific Pods with tolerations use them.
+
+In short: NodeSelector is Pod-driven, Taints are Node-driven, and Tolerations let Pods override the Node’s taints. 
+Together, they give fine-grained control over Pod scheduling.
